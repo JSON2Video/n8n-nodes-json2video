@@ -4,6 +4,16 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Codex category** — the node declared `Marketing`, which is not one of the
+  ten values n8n documents for `categories`. Unsupported values are dropped
+  silently by the nodes panel, so the node would have shown up uncategorised
+  under its intended heading. Changed to `Marketing & Content`. No behaviour
+  change: this is nodes-panel metadata only.
+
 ## [1.0.0] - 2026-07-30
 
 ### Added
