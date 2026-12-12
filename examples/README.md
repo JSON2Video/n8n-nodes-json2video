@@ -1,6 +1,6 @@
 # Example workflows
 
-Four ready-to-import workflows covering the patterns most JSON2Video users need.
+Five ready-to-import workflows covering the patterns most JSON2Video users need.
 
 ## How to import
 
@@ -57,10 +57,23 @@ This is the pattern to use when renders can outlive your n8n execution limit.
 Point the node's **Webhook URL** option at the *production* URL of the Webhook
 node in this workflow before activating it.
 
+### [`05-reels-from-a-list-of-topics.json`](./05-reels-from-a-list-of-topics.json)
+
+Manual Trigger → Set → Split Out → **Reel: Create and Wait** → Set.
+
+No template needed: each topic becomes a 30-second vertical photo reel, with a
+script, voice-over, pictures, music and subtitles chosen for it. Replace the
+three topics with your own, or swap the first two nodes for a Google Sheets or
+Airtable read. **Client Data** carries each topic through the reel and back to
+the output item. Each photo reel costs 100 credits, so this run costs 300. The
+video link works for one hour: add the node that stores or posts it after
+**Reel URL**.
+
 ## Notes
 
 - Every render consumes credits (1 credit per second of output video), including
-  the ones triggered while testing.
+  the ones triggered while testing. A reel costs a fixed price instead: 100
+  credits for a photo reel, 1,200 for a motion reel.
 - `Render and Wait` holds the n8n execution open for the whole render. Its
   default timeout is 600 seconds; raise it under **Wait Options → Timeout**, or
   switch to workflow 04 if your renders are longer than your execution limit.

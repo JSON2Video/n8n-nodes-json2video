@@ -119,11 +119,12 @@ describe('resource and operation parameters', () => {
 	it('lists resources primary-first, not alphabetically, and defaults to Movie', () => {
 		// Deliberately not alphabetical: this order drives the order of the actions
 		// list in the nodes panel, and Movie is what the node exists for. Movie
-		// first, then Template, then Storage — do not "fix" this to alphabetical.
+		// first, then Reel (the other way to get a video), then Template, then
+		// Storage — do not "fix" this to alphabetical.
 		const names = ((resourceProperty?.options ?? []) as INodePropertyOptions[]).map(
 			(option) => option.name,
 		);
-		expect(names).toEqual(['Movie', 'Template', 'Storage']);
+		expect(names).toEqual(['Movie', 'Reel', 'Template', 'Storage']);
 		expect(resourceProperty?.default).toBe('movie');
 
 		// The label says Storage, the value stays `media`: it matches the
@@ -132,18 +133,18 @@ describe('resource and operation parameters', () => {
 		const values = ((resourceProperty?.options ?? []) as INodePropertyOptions[]).map(
 			(option) => option.value,
 		);
-		expect(values).toEqual(['movie', 'template', 'media']);
+		expect(values).toEqual(['movie', 'reel', 'template', 'media']);
 
 		// The per-resource parameter blocks follow the same order, so the panel
 		// renders operations in the order the resources are listed.
 		const operationResources = operationProperties.map(
 			(prop) => (prop.displayOptions?.show?.resource as string[])[0],
 		);
-		expect(operationResources).toEqual(['movie', 'template', 'media']);
+		expect(operationResources).toEqual(['movie', 'reel', 'template', 'media']);
 	});
 
 	it('has exactly one Operation parameter per resource', () => {
-		expect(operationProperties).toHaveLength(3);
+		expect(operationProperties).toHaveLength(4);
 		for (const prop of operationProperties) {
 			expect(prop.noDataExpression).toBe(true);
 			expect(prop.displayOptions?.show?.resource).toHaveLength(1);
@@ -164,8 +165,8 @@ describe('resource and operation parameters', () => {
 		}
 	});
 
-	it('exposes 22 operations across the three resources', () => {
-		expect(operationOptions).toHaveLength(22);
+	it('exposes 26 operations across the four resources', () => {
+		expect(operationOptions).toHaveLength(26);
 	});
 
 	it('gives every operation an action and a description', () => {
@@ -413,6 +414,22 @@ describe('English-only surface', () => {
 		const britishisms = /\b\w*(organis|recognis|authoris|colour|behaviour|licence|centre)\w*\b/i;
 		for (const value of userVisibleStrings()) {
 			expect(value, 'British spelling found').not.toMatch(britishisms);
+		}
+	});
+
+	it('never calls the pictures of a reel AI-made', () => {
+		// Product copy rule: reels say "illustrations, drawn in one style for the
+		// whole video". Nothing a user reads may say AI, or that pictures or video
+		// are generated.
+		const reelStrings = userVisibleStrings().filter(
+			(value) => /\breels?\b/i.test(value) || /illustration/i.test(value),
+		);
+		expect(reelStrings.length).toBeGreaterThan(10);
+		for (const value of reelStrings) {
+			expect(value, `in "${value.slice(0, 60)}"`).not.toMatch(/\bAI\b|artificial intelligence/i);
+			expect(value, `in "${value.slice(0, 60)}"`).not.toMatch(
+				/generat\w* (image|picture|video|illustration)|(image|picture|video) generat/i,
+			);
 		}
 	});
 });

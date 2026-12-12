@@ -1,6 +1,14 @@
 import type { IDataObject, ILoadOptionsFunctions, INodePropertyOptions } from 'n8n-workflow';
 
 import { buildFileOptions, buildFolderOptions, toListFolderPath } from '../helpers/media';
+import {
+	buildReelFormatOptions,
+	buildReelLanguageOptions,
+	buildReelMusicOptions,
+	buildReelPictureOptions,
+	buildReelStyleOptions,
+	buildReelSubtitleOptions,
+} from '../helpers/reel';
 import { collectSortedTags } from '../helpers/template';
 import { json2VideoApiRequest } from '../transport';
 
@@ -16,10 +24,14 @@ const MAX_FILE_OPTIONS = 100;
  * transient failure returns an empty list instead of breaking the parameter
  * panel.
  */
-export async function getTemplateTags(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+export async function getTemplateTags(
+	this: ILoadOptionsFunctions,
+): Promise<INodePropertyOptions[]> {
 	try {
 		const response = await json2VideoApiRequest.call(this, 'GET', '/templates');
-		const templates = Array.isArray(response.templates) ? (response.templates as IDataObject[]) : [];
+		const templates = Array.isArray(response.templates)
+			? (response.templates as IDataObject[])
+			: [];
 
 		return collectSortedTags(templates).map((tag) => ({ name: tag, value: tag }));
 	} catch {
@@ -93,4 +105,58 @@ export async function getMediaFileNames(
 	this: ILoadOptionsFunctions,
 ): Promise<INodePropertyOptions[]> {
 	return await loadMediaFiles(this, 'name');
+}
+
+/**
+ * Loads `GET /v2/reels/options` and builds one Reel dropdown from it, for the
+ * reel type selected in the form. Degrades to an empty list like every other
+ * dropdown here: any value can still be set through an expression.
+ */
+async function loadReelOptions(
+	context: ILoadOptionsFunctions,
+	build: (options: IDataObject, type: string) => INodePropertyOptions[],
+): Promise<INodePropertyOptions[]> {
+	try {
+		const type = String(context.getCurrentNodeParameter('type') ?? 'photo');
+		const options = await json2VideoApiRequest.call(context, 'GET', '/reels/options');
+		return build(options, type);
+	} catch {
+		return [];
+	}
+}
+
+/** Reel "Format" dropdown: vertical, horizontal, square (photo reels). */
+export async function getReelFormats(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	return await loadReelOptions(this, buildReelFormatOptions);
+}
+
+/** Reel "Language" dropdown: Auto, then every language of the reels. */
+export async function getReelLanguages(
+	this: ILoadOptionsFunctions,
+): Promise<INodePropertyOptions[]> {
+	return await loadReelOptions(this, buildReelLanguageOptions);
+}
+
+/** Reel "Music" dropdown: Auto, No music, then the catalogue's tracks. */
+export async function getReelMusic(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	return await loadReelOptions(this, buildReelMusicOptions);
+}
+
+/** Reel "Pictures" dropdown (photo reels): auto, stock, illustrations, photos. */
+export async function getReelPictures(
+	this: ILoadOptionsFunctions,
+): Promise<INodePropertyOptions[]> {
+	return await loadReelOptions(this, (options) => buildReelPictureOptions(options));
+}
+
+/** Reel "Style" dropdown: the styles of the selected reel type. */
+export async function getReelStyles(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	return await loadReelOptions(this, buildReelStyleOptions);
+}
+
+/** Reel "Subtitles" dropdown: none and the subtitle styles. */
+export async function getReelSubtitles(
+	this: ILoadOptionsFunctions,
+): Promise<INodePropertyOptions[]> {
+	return await loadReelOptions(this, buildReelSubtitleOptions);
 }

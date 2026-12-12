@@ -955,3 +955,76 @@ from the account):
   }
 ]
 ```
+
+## Reel resource — 2026-12-12
+
+The Reel resource (Create, Create and Wait, Get, Continue) was checked in three
+layers, before `/v2/reels` opened to every account.
+
+### Automated checks
+
+`test/reel.test.ts` (52 tests) covers the pure helpers and drives the four
+operations through a fake `IExecuteFunctions`:
+
+- the request body: idea vs script, one scene per line, `until` omitted for
+  `export`, `language` omitted for `auto`, the music URL winning over the music
+  dropdown, `save_as_template` as `true` or `{ name }`, client data from
+  name/value pairs, and every photo-only field dropped for a motion reel;
+- the default `client_request_id`: `n8n-<execution>-<run>-<item>-<hash>`, at
+  most 64 characters, the same for a retry and different per item, loop
+  iteration, execution and body;
+- Create posts once; Create and Wait polls until the reel stops, does not poll
+  when the first answer has already stopped, survives transient 502s, stops at
+  once on a 4xx, and throws with the reel ID on timeout or on `status: "error"`
+  (or returns the reel when **Fail On Reel Error** is off);
+- Get rejects a missing ID with no request; Continue sends `until` and waits
+  or not;
+- the dropdown builders and the voice list item (full voice name, so voices
+  that share a first name stay distinct).
+
+`test/descriptions.test.ts` also checks that no reel string says "AI" or
+claims generated images or video, and `test/examples.test.ts` checks the new
+example workflow 05 against the node. Totals: **297 tests pass**, `n8n-node lint`
+clean, `tsc --noEmit` clean.
+
+### Live checks — DONE 2026-12-12
+
+Run against the **development** API with the JSON2Video team's internal account
+(the only account `/v2/reels` was open to), through the compiled handlers in
+`dist/` with real HTTP, as in the 2026-07-30 pass.
+
+| Check | Result |
+|---|---|
+| All 6 dropdowns, photo and motion | PASS — motion lists only its styles and the vertical/horizontal formats |
+| Voice list | PASS — 50 per page with a next-page token; page 2 differs; `language=ca` gives 23 Catalan voices; `mark` search works; motion starts with "No Voice (Words on Screen)" and lists only ElevenLabs voices |
+| Create, motion, Stop After Step = Script | PASS — `r_dakokhhi8bjy` stopped at `waiting`, `next_charge: 1200`, 6 scenes, 0 credits; brand and pictures were not sent; client data echoed back |
+| Create, Stop After Step = Script → Get → Continue (wait) | PASS — `r_sb2blqa20ivk`: 4 scenes while waiting, then `done` in about 112 s in total: 22.32 s, 1080×1920, 5.7 MB, 100 credits |
+| Continue on a done reel | PASS — 409 surfaced as "The reel is done." with code `not_waiting` |
+| Create and Wait, script one scene per line, square, stock photos, hook | PASS — `r_o4qc4kdzlctr`, 3 scenes, `done` in about 33 s, 100 credits |
+| Same item run twice in one execution | PASS — the same reel ID, one `POST` (202), no second charge |
+| Bad style / square motion reel / unknown reel ID | PASS — the API's 400 and 404 messages shown verbatim, with the API error code |
+
+Cost: 200 credits on the internal account. Nothing else was created.
+
+### Manual check in the n8n editor — DONE 2026-12-12
+
+A throwaway n8n (latest image, own container and data folder, deleted
+afterwards) loaded the built package as a custom node:
+
+- the form shows Reel Type, Source, Idea, Voice and the Options collection;
+- with a photo reel, Add Option lists Brand, Hook, Music URL, Photos, Pictures,
+  Save as Template and Template Name; switching to a motion reel hides them all,
+  and the Style and Format dropdowns reload with the motion choices;
+- the Voice list opens with "No Voice (Words on Screen)" first for a motion
+  reel;
+- Continue shows Reel ID, Stop After Step, Wait for Result, Simplify and Wait
+  Options.
+
+### Not verified yet
+
+- **Webhook delivery** — needs a public HTTPS receiver; the node only passes
+  the URL through, and the API side is tested in the API repo.
+- **Continue on a motion reel** (1,200 credits) and **Save as Template**.
+- **Against production** — only possible once `/v2/reels` is open to every
+  account. Re-run the live checks above with a normal account on launch day,
+  before publishing.

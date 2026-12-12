@@ -9,23 +9,32 @@ import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
 import { executeMediaOperation } from './actions/media';
 import { executeMovieOperation } from './actions/movie';
+import { executeReelOperation } from './actions/reel';
 import { executeTemplateOperation } from './actions/template';
 import {
 	mediaFields,
 	mediaOperations,
 	movieFields,
 	movieOperations,
+	reelFields,
+	reelOperations,
 	templateFields,
 	templateOperations,
 } from './descriptions';
-import { getAttachedProjectId, toNodeError } from './helpers/errors';
+import { getAttachedProjectId, getAttachedReelId, toNodeError } from './helpers/errors';
 import {
 	getMediaFileNames,
 	getMediaFiles,
 	getMediaFolders,
+	getReelFormats,
+	getReelLanguages,
+	getReelMusic,
+	getReelPictures,
+	getReelStyles,
+	getReelSubtitles,
 	getTemplateTags,
 } from './methods/loadOptions';
-import { searchLibraryTemplates, searchTemplates } from './methods/listSearch';
+import { searchLibraryTemplates, searchTemplates, searchVoices } from './methods/listSearch';
 import { getTemplateVariableFields } from './methods/resourceMapping';
 
 // This node uses the programmatic style (an `execute` method) because the
@@ -48,9 +57,9 @@ export class Json2Video implements INodeType {
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		// This string is the tool description an n8n AI Agent reads before it
-		// decides to call the node, so it names the three resources explicitly.
+		// decides to call the node, so it names the four resources explicitly.
 		description:
-			'Create and render videos with JSON2Video. Render a Movie JSON document or a saved template, check render status, manage templates, and upload files to the account Drive with the Storage operations.',
+			'Create and render videos with JSON2Video. Make a narrated reel from just an idea or a script, render a Movie JSON document or a saved template, check render status, manage templates, and upload files to the account Drive with the Storage operations.',
 		defaults: {
 			name: 'JSON2Video',
 		},
@@ -71,12 +80,17 @@ export class Json2Video implements INodeType {
 				noDataExpression: true,
 				// Deliberately not alphabetical: the resource order decides the order of
 				// the actions list in the nodes panel, and Movie is the reason people
-				// install this node — rendering a video. Template and Storage support it.
+				// install this node — rendering a video. Reel is the other way to get a
+				// video (from just an idea); Template and Storage support both.
 				// n8n's own first-party nodes order resources by importance the same way.
 				options: [
 					{
 						name: 'Movie',
 						value: 'movie',
+					},
+					{
+						name: 'Reel',
+						value: 'reel',
 					},
 					{
 						name: 'Template',
@@ -96,6 +110,8 @@ export class Json2Video implements INodeType {
 			},
 			...movieOperations,
 			...movieFields,
+			...reelOperations,
+			...reelFields,
 			...templateOperations,
 			...templateFields,
 			...mediaOperations,
@@ -107,11 +123,18 @@ export class Json2Video implements INodeType {
 		listSearch: {
 			searchLibraryTemplates,
 			searchTemplates,
+			searchVoices,
 		},
 		loadOptions: {
 			getMediaFileNames,
 			getMediaFiles,
 			getMediaFolders,
+			getReelFormats,
+			getReelLanguages,
+			getReelMusic,
+			getReelPictures,
+			getReelStyles,
+			getReelSubtitles,
 			getTemplateTags,
 		},
 		resourceMapping: {
@@ -131,6 +154,8 @@ export class Json2Video implements INodeType {
 				let results: INodeExecutionData[];
 				if (resource === 'movie') {
 					results = await executeMovieOperation.call(this, operation, itemIndex);
+				} else if (resource === 'reel') {
+					results = await executeReelOperation.call(this, operation, itemIndex);
 				} else if (resource === 'template') {
 					results = await executeTemplateOperation.call(this, operation, itemIndex);
 				} else if (resource === 'media') {
@@ -151,6 +176,10 @@ export class Json2Video implements INodeType {
 					// Keep the project ID reachable: the render was already paid for.
 					const project = getAttachedProjectId(error);
 					if (project !== undefined) json.project = project;
+
+					// Same for a reel: it is still being made, and may be paid for.
+					const reel = getAttachedReelId(error);
+					if (reel !== undefined) json.reel = reel;
 
 					returnData.push({ json, pairedItem: { item: itemIndex } });
 					continue;

@@ -1,0 +1,148 @@
+{
+	"name": "JSON2Video — Reels from a list of topics",
+	"nodes": [
+		{
+			"parameters": {},
+			"id": "c5d2e8a1-3f4b-4a6c-8d7e-5b1a0c9f2e01",
+			"name": "When clicking 'Execute workflow'",
+			"type": "n8n-nodes-base.manualTrigger",
+			"typeVersion": 1,
+			"position": [-140, 0]
+		},
+		{
+			"parameters": {
+				"assignments": {
+					"assignments": [
+						{
+							"id": "c5d2e8a1-3f4b-4a6c-8d7e-5b1a0c9f2e11",
+							"name": "topics",
+							"value": "={{ [\"Why octopuses are smarter than we think\", \"Three habits of people who never miss a deadline\", \"How a lighthouse keeper spent his day in 1900\"] }}",
+							"type": "array"
+						}
+					]
+				},
+				"options": {}
+			},
+			"id": "c5d2e8a1-3f4b-4a6c-8d7e-5b1a0c9f2e02",
+			"name": "Topics",
+			"type": "n8n-nodes-base.set",
+			"typeVersion": 3.4,
+			"position": [80, 0]
+		},
+		{
+			"parameters": {
+				"fieldToSplitOut": "topics",
+				"options": {
+					"destinationFieldName": "topic"
+				}
+			},
+			"id": "c5d2e8a1-3f4b-4a6c-8d7e-5b1a0c9f2e03",
+			"name": "One item per topic",
+			"type": "n8n-nodes-base.splitOut",
+			"typeVersion": 1,
+			"position": [300, 0]
+		},
+		{
+			"parameters": {
+				"resource": "reel",
+				"operation": "createAndWait",
+				"type": "photo",
+				"source": "idea",
+				"idea": "={{ $json.topic }}",
+				"voice": {
+					"__rl": true,
+					"value": "",
+					"mode": "list"
+				},
+				"options": {
+					"format": "vertical",
+					"length": 30,
+					"clientData": {
+						"data": [
+							{
+								"name": "topic",
+								"value": "={{ $json.topic }}"
+							}
+						]
+					}
+				},
+				"simplify": true,
+				"waitOptions": {
+					"timeout": 600
+				}
+			},
+			"id": "c5d2e8a1-3f4b-4a6c-8d7e-5b1a0c9f2e04",
+			"name": "Make the reel",
+			"type": "n8n-nodes-json2video.json2Video",
+			"typeVersion": 1,
+			"position": [520, 0],
+			"credentials": {
+				"json2VideoApi": {
+					"name": "JSON2Video account"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"assignments": {
+					"assignments": [
+						{
+							"id": "c5d2e8a1-3f4b-4a6c-8d7e-5b1a0c9f2e21",
+							"name": "topic",
+							"value": "={{ $json.client_data.topic }}",
+							"type": "string"
+						},
+						{
+							"id": "c5d2e8a1-3f4b-4a6c-8d7e-5b1a0c9f2e22",
+							"name": "reel_id",
+							"value": "={{ $json.id }}",
+							"type": "string"
+						},
+						{
+							"id": "c5d2e8a1-3f4b-4a6c-8d7e-5b1a0c9f2e23",
+							"name": "title",
+							"value": "={{ $json.title }}",
+							"type": "string"
+						},
+						{
+							"id": "c5d2e8a1-3f4b-4a6c-8d7e-5b1a0c9f2e24",
+							"name": "video_url",
+							"value": "={{ $json.url }}",
+							"type": "string"
+						},
+						{
+							"id": "c5d2e8a1-3f4b-4a6c-8d7e-5b1a0c9f2e25",
+							"name": "duration_seconds",
+							"value": "={{ $json.video.duration }}",
+							"type": "number"
+						}
+					]
+				},
+				"options": {}
+			},
+			"id": "c5d2e8a1-3f4b-4a6c-8d7e-5b1a0c9f2e05",
+			"name": "Reel URL",
+			"type": "n8n-nodes-base.set",
+			"typeVersion": 3.4,
+			"position": [740, 0]
+		}
+	],
+	"connections": {
+		"When clicking 'Execute workflow'": {
+			"main": [[{ "node": "Topics", "type": "main", "index": 0 }]]
+		},
+		"Topics": {
+			"main": [[{ "node": "One item per topic", "type": "main", "index": 0 }]]
+		},
+		"One item per topic": {
+			"main": [[{ "node": "Make the reel", "type": "main", "index": 0 }]]
+		},
+		"Make the reel": {
+			"main": [[{ "node": "Reel URL", "type": "main", "index": 0 }]]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1"
+	},
+	"pinData": {}
+}

@@ -70,7 +70,10 @@ export function getErrorResponseBody(error: unknown): UnknownRecord | undefined 
 	for (const candidate of candidates) {
 		const record = asRecord(candidate);
 		if (record === undefined) continue;
-		if (nonEmptyString(record.message) !== undefined || nonEmptyString(record.error) !== undefined) {
+		if (
+			nonEmptyString(record.message) !== undefined ||
+			nonEmptyString(record.error) !== undefined
+		) {
 			return record;
 		}
 	}
@@ -138,7 +141,8 @@ export function extractApiErrorMessage(error: unknown): string {
 	const body = getErrorResponseBody(error);
 	const statusCode = getErrorStatusCode(error);
 
-	let message = body === undefined ? undefined : nonEmptyString(body.message) ?? nonEmptyString(body.error);
+	let message =
+		body === undefined ? undefined : (nonEmptyString(body.message) ?? nonEmptyString(body.error));
 
 	if (message === undefined) {
 		const err = asRecord(error);
@@ -272,4 +276,21 @@ export function attachProjectId<T>(error: T, project: string): T {
 export function getAttachedProjectId(error: unknown): string | undefined {
 	const context = asRecord(asRecord(error)?.context);
 	return nonEmptyString(context?.project);
+}
+
+/**
+ * Stores the reel ID on an error, like `attachProjectId` does for a movie: a
+ * reel that timed out or lost contact is still being made, and may be paid.
+ */
+export function attachReelId<T>(error: T, reelId: string): T {
+	if (typeof error !== 'object' || error === null) return error;
+	const target = error as unknown as { context?: IDataObject };
+	target.context = { ...(target.context ?? {}), reel: reelId };
+	return error;
+}
+
+/** Reads back whatever `attachReelId` stored. */
+export function getAttachedReelId(error: unknown): string | undefined {
+	const context = asRecord(asRecord(error)?.context);
+	return nonEmptyString(context?.reel);
 }

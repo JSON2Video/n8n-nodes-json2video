@@ -4,6 +4,49 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Planned as 1.1.0, released together with the public launch of `/v2/reels`.
+The endpoint is not open to every account yet, so do not publish this before
+the launch.
+
+### Added
+
+- **Reel resource** — makes a short narrated video from just an idea or a
+  script through `/v2/reels`, with no template or Movie JSON. Four operations:
+  - **Create** — `POST /v2/reels`, returns at once with the reel (ID `r_…`).
+  - **Create and Wait** — the same, then polls `GET /v2/reels/{id}` until the
+    reel stops (`done`, `error`, or `waiting` when **Stop After Step** is set).
+    Same polling and back-off as Movie → Render and Wait; default timeout
+    1,200 s (a motion reel takes about 10 minutes). Up to three transient poll
+    failures in a row are tolerated; a 4xx stops at once. A failed reel throws
+    with the API's message and code, or is returned as-is when **Fail On Reel
+    Error** is off. Timeout and error messages quote the reel ID.
+  - **Get** — one reel by ID; the ID is checked locally before the call.
+  - **Continue** — `POST /v2/reels/{id}/continue` with `until`, optionally
+    waiting for the result. A reel that is not waiting returns the API's 409
+    (`not_waiting`) as a clear error.
+- **Reel fields** — type (photo or motion), source (idea or script, with
+  **One Scene Per Line** to send a list), voice, and an **Options** collection:
+  format, length, language, style, pictures, photos, music, music URL,
+  subtitles, hook, brand, save as template / template name, stop after step,
+  webhook URL, client request ID and client data. Fields a motion reel does not
+  accept are hidden for it and never sent.
+- **Dropdowns from the API** — format, language, style, pictures, music and
+  subtitles load from `GET /v2/reels/options` and reload when the reel type
+  changes, so a new style or track needs no node update. The voice is a
+  searchable, paginated list from `GET /v2/voices` (filtered by the chosen
+  language; ElevenLabs only, with a "No Voice" entry first, for motion reels),
+  or an ID or name typed by hand.
+- **Idempotent by default** — every create sends a `client_request_id` made
+  from the execution ID, the run index, the item index and a hash of the body,
+  so Retry On Fail and re-runs of the same execution return the same reel
+  instead of charging twice. A **Client Request ID** option overrides it.
+- **Simplify** on Create and Wait, Get and Continue — keeps the reel's ID,
+  status, step, title, video URL and details, scenes (number and voice-over),
+  settings, credits, warnings, error and client data; drops the internal movie,
+  the preview and the per-scene pictures.
+
 ## [1.0.1] - 2026-08-10
 
 ### Fixed
