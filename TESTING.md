@@ -1020,10 +1020,17 @@ afterwards) loaded the built package as a custom node:
 - Continue shows Reel ID, Stop After Step, Wait for Result, Simplify and Wait
   Options.
 
+### Webhook delivery — 2026-12-12
+
+Create (photo reel, Stop After Step = Script, so free) through the same
+harness, with **Options → Webhook URL** set to a private Make custom webhook
+used only for this test: the node sent `webhook` in the body, and the receiver
+got `{ "success": true, "reel": { … } }` with `status: "waiting"`,
+`stage: "script"` and the item's Client Data (`via: n8n-node`) once the
+script was ready. Reel `r_ew8yjq8p5y2j`, 0 credits.
+
 ### Not verified yet
 
-- **Webhook delivery** — needs a public HTTPS receiver; the node only passes
-  the URL through, and the API side is tested in the API repo.
 - **Continue on a motion reel** (1,200 credits) and **Save as Template**.
 - **Against production** — only possible once `/v2/reels` is open to every
   account. Re-run the live checks above with a normal account on launch day,
