@@ -1036,7 +1036,7 @@ script was ready. Reel `r_ew8yjq8p5y2j`, 0 credits.
 node now sends them (Options: Emojis, Hook Color, Hook Background, Dry Run;
 the new **Subtitle Settings** collection). Same harness as 2026-12-12 (compiled
 handlers in `dist/`, real HTTP, development API, internal account). Which fields
-a reel type refuses comes from `api/endpoints/reels/validate.mjs`: `emojis`,
+a reel type refuses comes from the API's own validation: `emojis`,
 `hook_color` and `hook_background` are photo only (like `hook`);
 `subtitle_settings` is accepted by both types.
 
@@ -1056,9 +1056,26 @@ under Options, and Subtitle Settings with its 14 settings; a motion reel with
 the same saved settings keeps Subtitle Settings and Dry Run, and Add Option does
 not list Emojis, Hook, Hook Color, Hook Background, Brand, Pictures or Photos.
 
+### Against production — 2026-12-16
+
+Run after `/v2/reels` opened to every account, with the compiled handlers in
+`dist/` and the node's own base URL (`https://api.json2video.com/v2`), on a paid
+account.
+
+| Check | Result |
+|---|---|
+| Font dropdown, photo and motion | PASS — 17 fonts each |
+| Create, Dry Run, photo with emojis, hook colors and Subtitle Settings | PASS — 100 credits, nothing charged |
+| Create, Dry Run, motion with Subtitle Settings | PASS — 1,200 credits, nothing charged |
+| Create and Wait, photo, from an idea, to the end | PASS — `r_194ntems85us` done, 100 credits, title and signed video link in the output |
+| Create and Wait, photo, Stop After Step = Script | PASS — `r_haz0ecujkc7v` stopped at `waiting`, `next_charge: 100`, 0 credits |
+
+`subtitle_settings` on a motion reel was rendered to the end through the API's
+other client (the MCP server, same request body, development API):
+`r_cli1teyvf2do`, 11.9 s; the frames show the Montserrat all-caps subtitles, two
+words at a time, with the yellow spoken word.
+
 ### Not verified yet
 
-- **Continue on a motion reel** (1,200 credits) and **Save as Template**.
-- **Against production** — only possible once `/v2/reels` is open to every
-  account. Re-run the live checks above with a normal account on launch day,
-  before publishing.
+- **Continue on a motion reel** (1,200 credits) and **Save as Template** through
+  the node.

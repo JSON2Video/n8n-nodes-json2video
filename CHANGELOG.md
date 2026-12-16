@@ -4,11 +4,7 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-Planned as 1.1.0, released together with the public launch of `/v2/reels`.
-The endpoint is not open to every account yet, so do not publish this before
-the launch.
+## [1.1.0] - 2026-12-16
 
 ### Added
 
@@ -32,8 +28,7 @@ the launch.
   subtitles, hook, brand, save as template / template name, stop after step,
   webhook URL, client request ID and client data. Fields a motion reel does not
   accept are hidden for it and never sent.
-- **Emojis, hook colors, subtitle settings, dry run** (reel fields added after
-  the first build, when `/v2/reels` gained them):
+- **Emojis, hook colors, subtitle settings, dry run**:
   - **Emojis** (none, some, all; photo reels) — animated emojis over the
     scenes. The field's description carries the licence credit ("Animated emoji:
     Noto Emoji Animation by Google, CC BY 4.0"): whoever publishes the video
