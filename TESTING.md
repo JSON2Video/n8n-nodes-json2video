@@ -1048,9 +1048,13 @@ a reel type refuses comes from `api/endpoints/reels/validate.mjs`: `emojis`,
 | Font size 500 | PASS — `"font-size" is a number from 36 to 160.` (`invalid_request`) |
 | Create and Wait, photo, script of 4 scenes, stock photos, Emojis = All, Hook Color `#FFFFFF`, Hook Background `#E11D48`, Subtitles = classic, Subtitle Settings (Montserrat 900, size 96, all caps, 2 words, word color `#39E75F`, outline 10, position center) | PASS — `r_zfuepnhzvvg1` done, 10.2 s, 100 credits. The reel's `settings` echo every value. Frames of the video show the white-on-crimson hook, the green all-caps Montserrat words at the center, and animated emojis over scenes 3 and 4 (the video has the free plan's watermark) |
 
-Cost: 100 credits. Not verified: the editor form with the new options (the
-fields render from the same description objects as the rest; `n8n-node lint`
-and the description tests pass), and `subtitle_settings` on a motion reel.
+Cost: 100 credits. Not verified: `subtitle_settings` on a motion reel.
+
+Editor form, in a throwaway n8n 3.5.4 (own container, deleted afterwards; no
+credential): a photo reel shows Emojis, Hook Color, Hook Background and Dry Run
+under Options, and Subtitle Settings with its 14 settings; a motion reel with
+the same saved settings keeps Subtitle Settings and Dry Run, and Add Option does
+not list Emojis, Hook, Hook Color, Hook Background, Brand, Pictures or Photos.
 
 ### Not verified yet
 
