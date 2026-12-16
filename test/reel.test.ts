@@ -10,6 +10,7 @@ vi.mock('n8n-workflow', async (importOriginal) => {
 import { executeReelOperation } from '../nodes/Json2Video/actions/reel';
 import { getAttachedReelId } from '../nodes/Json2Video/helpers/errors';
 import {
+	buildReelFontOptions,
 	buildReelFormatOptions,
 	buildReelLanguageOptions,
 	buildReelMusicOptions,
@@ -278,6 +279,99 @@ describe('buildReelRequestBody', () => {
 	});
 });
 
+describe('emojis, hook colours, subtitle settings, dry run', () => {
+	const photo = { type: 'photo', source: 'idea', idea: 'x' };
+
+	it('sends emojis whenever the option was added, even "none"', () => {
+		expect(buildReelRequestBody({ ...photo, options: { emojis: 'all' } }).emojis).toBe('all');
+		expect(buildReelRequestBody({ ...photo, options: { emojis: 'none' } }).emojis).toBe('none');
+		expect(buildReelRequestBody({ ...photo, options: {} }).emojis).toBeUndefined();
+	});
+
+	it('sends the hook colours, and nothing when they are empty', () => {
+		const body = buildReelRequestBody({
+			...photo,
+			options: { hookColor: '#ffffff', hookBackground: '#E11D48' },
+		});
+		expect(body.hook_color).toBe('#ffffff');
+		expect(body.hook_background).toBe('#E11D48');
+		const none = buildReelRequestBody({ ...photo, options: { hookColor: '', hookBackground: ' ' } });
+		expect(none).toEqual({ type: 'photo', idea: 'x' });
+	});
+
+	it('maps Subtitle Settings to the API names and only what was added', () => {
+		const body = buildReelRequestBody({
+			...photo,
+			subtitleSettings: {
+				fontFamily: 'Montserrat',
+				fontWeight: 900,
+				fontSize: '96',
+				allCaps: false,
+				maxWordsPerLine: 2,
+				wordColor: '#39E75F',
+				outlineWidth: 0,
+				position: 'center-center',
+				fontSize2: 'ignored',
+				boxColor: '',
+			},
+			options: {},
+		});
+		expect(body.subtitle_settings).toEqual({
+			'font-family': 'Montserrat',
+			'font-weight': 900,
+			'font-size': 96,
+			'all-caps': false,
+			'max-words-per-line': 2,
+			'word-color': '#39E75F',
+			'outline-width': 0,
+			position: 'center-center',
+		});
+		expect(buildReelRequestBody({ ...photo, subtitleSettings: {}, options: {} })).toEqual({
+			type: 'photo',
+			idea: 'x',
+		});
+	});
+
+	it('sends Subtitle Settings for a motion reel, but drops the photo-only new fields', () => {
+		const body = buildReelRequestBody({
+			type: 'motion',
+			source: 'idea',
+			idea: 'x',
+			subtitleSettings: { fontFamily: 'Anton' },
+			options: { emojis: 'all', hookColor: '#fff', hookBackground: '#000', subtitles: 'classic' },
+		});
+		expect(body).toEqual({
+			type: 'motion',
+			idea: 'x',
+			subtitles: 'classic',
+			subtitle_settings: { 'font-family': 'Anton' },
+		});
+	});
+
+	it('sends dry_run only when on', () => {
+		expect(buildReelRequestBody({ ...photo, options: { dryRun: true } }).dry_run).toBe(true);
+		expect(buildReelRequestBody({ ...photo, options: { dryRun: false } }).dry_run).toBeUndefined();
+	});
+
+	it('lists the fonts with their weights', () => {
+		const options: IDataObject = {
+			photo: {
+				subtitle_settings: {
+					fonts: [
+						{ family: 'Noto Sans', weights: [700] },
+						{ family: 'Montserrat', weights: [600, 800, 900] },
+					],
+				},
+			},
+		};
+		expect(buildReelFontOptions(options, 'photo')).toEqual([
+			{ name: 'Noto Sans', value: 'Noto Sans', description: 'Weights: 700' },
+			{ name: 'Montserrat', value: 'Montserrat', description: 'Weights: 600, 800, 900' },
+		]);
+		expect(buildReelFontOptions({}, 'photo')).toEqual([]);
+	});
+});
+
 describe('defaultClientRequestId', () => {
 	const body = { type: 'photo', idea: 'x' };
 
@@ -536,6 +630,20 @@ describe('Reel operations', () => {
 		expect(calls[0].body).toMatchObject({ type: 'photo', idea: 'Octopuses' });
 		expect(calls[0].body?.client_request_id).toMatch(/^n8n-5150-0-0-[0-9a-f]{8}$/);
 		expect(item.json.id).toBe('r_k3j9x0q2m8tz');
+	});
+
+	it('Create with Dry Run returns the estimate as it is; Create and Wait never sends it', async () => {
+		const estimate = { success: true, dry_run: true, credits: 100, estimated_seconds: 30 };
+		const dry = fakeContext({ ...createParams, options: { dryRun: true } }, [estimate]);
+		const [item] = await executeReelOperation.call(dry.context, 'create', 0);
+		expect(dry.calls[0].body?.dry_run).toBe(true);
+		expect(item.json).toEqual(estimate);
+
+		const wait = fakeContext({ ...createParams, options: { dryRun: true } }, [
+			reelAnswer('done', { video: { url: 'https://v/1.mp4' } }),
+		]);
+		await executeReelOperation.call(wait.context, 'createAndWait', 0);
+		expect(wait.calls[0].body?.dry_run).toBeUndefined();
 	});
 
 	it('Create and Wait polls until done and returns the simplified reel', async () => {

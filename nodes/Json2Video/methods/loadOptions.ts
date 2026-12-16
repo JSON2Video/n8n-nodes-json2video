@@ -2,6 +2,7 @@ import type { IDataObject, ILoadOptionsFunctions, INodePropertyOptions } from 'n
 
 import { buildFileOptions, buildFolderOptions, toListFolderPath } from '../helpers/media';
 import {
+	buildReelFontOptions,
 	buildReelFormatOptions,
 	buildReelLanguageOptions,
 	buildReelMusicOptions,
@@ -128,6 +129,11 @@ async function loadReelOptions(
 /** Reel "Format" dropdown: vertical, horizontal, square (photo reels). */
 export async function getReelFormats(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 	return await loadReelOptions(this, buildReelFormatOptions);
+}
+
+/** Reel "Font" dropdown of Subtitle Settings: the fonts of the subtitles. */
+export async function getReelFonts(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	return await loadReelOptions(this, buildReelFontOptions);
 }
 
 /** Reel "Language" dropdown: Auto, then every language of the reels. */

@@ -23,5 +23,8 @@ export async function execute(
 
 	const response = await json2VideoApiRequest.call(this, 'POST', '/reels', { body, itemIndex });
 
+	// A dry run makes no reel: the answer is the estimate (credits, seconds).
+	if (body.dry_run === true) return [{ json: response, pairedItem: { item: itemIndex } }];
+
 	return [{ json: reelOf(response), pairedItem: { item: itemIndex } }];
 }

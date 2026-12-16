@@ -179,7 +179,13 @@ Configure the node:
 - **Idea**: `{{ $json.topic }}` — for example *"Why octopuses are smarter than we think"*
 - **Voice**: pick one from the list (search by name, filtered to the reel's language when you set one), or leave it empty for the default voice
 
-Everything else is optional and sits under **Options**: format (vertical, horizontal or square), length (15–90 seconds), language, style, pictures (stock photos, illustrations or your own photos), music, subtitles, a hook line, your account's brand profile (logo, colours, font, closing call to action), and **Save as Template**. The dropdowns load their choices from the API, so a new style or music track shows up without a node update; for a motion reel they only show what a motion reel accepts.
+Everything else is optional and sits under **Options**: format (vertical, horizontal or square), length (15–90 seconds), language, style, pictures (stock photos, illustrations or your own photos), music, subtitles, a hook line, your account's brand profile (logo, colors, font, closing call to action), and **Save as Template**. The dropdowns load their choices from the API, so a new style or music track shows up without a node update; for a motion reel they only show what a motion reel accepts.
+
+A photo reel also takes **Emojis** (animated emojis over the scenes: none, some or all), **Hook Color** and **Hook Background** (the letters and the box of the opening title). **Dry Run** (Create only) checks the request and returns the estimate in credits and seconds, free, without making a reel.
+
+**Animated emojis are credited.** They are *Noto Emoji Animation by Google, CC BY 4.0*: whoever publishes a video made with **Emojis** on must give that credit, for example in the video's description.
+
+The **Subtitle Settings** collection (next to Options, for photo and motion reels) changes how the subtitles look. Add only what you want to change: font (the list comes from the API), weight, size, all caps, words per line, position, the colors of the word being said, the line and the box, and the outline and the shadow. What you leave out keeps the usual look. A motion reel has no subtitles unless you set **Options → Subtitles**.
 
 Switch **Source** to **Script** to write the voice-over yourself — one scene per line with **One Scene Per Line** on, or a single block of text the reel splits into scenes.
 

@@ -28,7 +28,71 @@ export const MAX_CLIENT_REQUEST_ID_LENGTH = 64;
 export const DEFAULT_REEL_TIMEOUT_SECONDS = 1200;
 
 /** Fields the API accepts for photo reels only. Dropped from a motion reel. */
-const PHOTO_ONLY_FIELDS = ['photos', 'pictures', 'hook', 'brand', 'save_as_template'] as const;
+const PHOTO_ONLY_FIELDS = [
+	'photos',
+	'pictures',
+	'hook',
+	'hook_color',
+	'hook_background',
+	'emojis',
+	'brand',
+	'save_as_template',
+] as const;
+
+/** The credit the API asks everyone who publishes a reel with emojis to give. */
+export const EMOJI_CREDIT = 'Animated emoji: Noto Emoji Animation by Google, CC BY 4.0';
+
+/**
+ * The Subtitle Settings collection: n8n parameter name → `subtitle_settings`
+ * key of the API (the names the subtitles element has in a movie JSON).
+ */
+export const SUBTITLE_SETTING_KEYS = {
+	fontFamily: 'font-family',
+	fontWeight: 'font-weight',
+	fontSize: 'font-size',
+	allCaps: 'all-caps',
+	maxWordsPerLine: 'max-words-per-line',
+	wordColor: 'word-color',
+	lineColor: 'line-color',
+	boxColor: 'box-color',
+	outlineColor: 'outline-color',
+	outlineWidth: 'outline-width',
+	shadowColor: 'shadow-color',
+	shadowOffset: 'shadow-offset',
+	shadowBlur: 'shadow-blur',
+	position: 'position',
+} as const;
+
+const NUMERIC_SUBTITLE_SETTINGS = new Set([
+	'fontWeight',
+	'fontSize',
+	'maxWordsPerLine',
+	'outlineWidth',
+	'shadowOffset',
+	'shadowBlur',
+]);
+
+/**
+ * The `subtitle_settings` object from the Subtitle Settings collection: only
+ * what the user added, under the API's own names. `undefined` when nothing was
+ * added, so the reel keeps its usual look. Both reel types take it.
+ */
+export function buildSubtitleSettings(settings: unknown): IDataObject | undefined {
+	if (typeof settings !== 'object' || settings === null) return undefined;
+	const out: IDataObject = {};
+	for (const [name, apiKey] of Object.entries(SUBTITLE_SETTING_KEYS)) {
+		const value = (settings as IDataObject)[name];
+		if (value === undefined || value === null || value === '') continue;
+		if (name === 'allCaps') {
+			out[apiKey] = value === true;
+		} else if (NUMERIC_SUBTITLE_SETTINGS.has(name)) {
+			out[apiKey] = Number(value);
+		} else {
+			out[apiKey] = String(value).trim();
+		}
+	}
+	return Object.keys(out).length > 0 ? out : undefined;
+}
 
 function nonEmptyString(value: unknown): string | undefined {
 	if (typeof value !== 'string') return undefined;
@@ -115,6 +179,8 @@ export interface ReelFormInput {
 	voice?: unknown;
 	/** The Options collection. */
 	options: IDataObject;
+	/** The Subtitle Settings collection. */
+	subtitleSettings?: IDataObject;
 }
 
 /**
@@ -165,6 +231,9 @@ export function buildReelRequestBody(input: ReelFormInput): IDataObject {
 	const subtitles = nonEmptyString(options.subtitles);
 	if (subtitles !== undefined) body.subtitles = subtitles;
 
+	const subtitleSettings = buildSubtitleSettings(input.subtitleSettings);
+	if (subtitleSettings !== undefined) body.subtitle_settings = subtitleSettings;
+
 	if (type === 'photo') {
 		const pictures = nonEmptyString(options.pictures);
 		if (pictures !== undefined) body.pictures = pictures;
@@ -177,6 +246,16 @@ export function buildReelRequestBody(input: ReelFormInput): IDataObject {
 			if (hook !== undefined) body.hook = hook;
 		}
 
+		// The colors of the opening title; empty = the API's (dark letters on yellow).
+		const hookColor = nonEmptyString(options.hookColor);
+		if (hookColor !== undefined) body.hook_color = hookColor;
+		const hookBackground = nonEmptyString(options.hookBackground);
+		if (hookBackground !== undefined) body.hook_background = hookBackground;
+
+		// Sent whenever the option was added (even "none"): the API's default may change.
+		const emojis = nonEmptyString(options.emojis);
+		if (emojis !== undefined) body.emojis = emojis;
+
 		if (options.brand === true) body.brand = true;
 
 		if (options.saveAsTemplate === true) {
@@ -184,6 +263,8 @@ export function buildReelRequestBody(input: ReelFormInput): IDataObject {
 			body.save_as_template = name === undefined ? true : { name };
 		}
 	}
+
+	if (options.dryRun === true) body.dry_run = true;
 
 	const webhook = nonEmptyString(options.webhookUrl);
 	if (webhook !== undefined) body.webhook = webhook;
@@ -400,6 +481,21 @@ export function buildReelSubtitleOptions(
 		const option: INodePropertyOptions = { name: humanize(id), value: id };
 		if (SUBTITLE_DESCRIPTIONS[id] !== undefined) option.description = SUBTITLE_DESCRIPTIONS[id];
 		return option;
+	});
+}
+
+/** The fonts subtitles can use (`subtitle_settings.fonts` of the options), with the weights each one has. */
+export function buildReelFontOptions(options: IDataObject, type: string): INodePropertyOptions[] {
+	const settings = typeChoices(options, type).subtitle_settings;
+	const fonts =
+		typeof settings === 'object' && settings !== null ? listOf((settings as IDataObject).fonts) : [];
+	return fonts.flatMap((font) => {
+		const family = nonEmptyString(font.family);
+		if (family === undefined) return [];
+		const weights = Array.isArray(font.weights) ? (font.weights as unknown[]).map(String) : [];
+		const option: INodePropertyOptions = { name: family, value: family };
+		if (weights.length > 0) option.description = `Weights: ${weights.join(', ')}`;
+		return [option];
 	});
 }
 

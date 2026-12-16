@@ -35,6 +35,7 @@ export function buildReelBody(this: IExecuteFunctions, itemIndex: number): IData
 			script: source === 'script' ? this.getNodeParameter('script', itemIndex, '') : undefined,
 			voice: this.getNodeParameter('voice', itemIndex, '', { extractValue: true }),
 			options: this.getNodeParameter('options', itemIndex, {}) as IDataObject,
+			subtitleSettings: this.getNodeParameter('subtitleSettings', itemIndex, {}) as IDataObject,
 		});
 	} catch (error) {
 		throw new NodeOperationError(this.getNode(), (error as Error).message, { itemIndex });

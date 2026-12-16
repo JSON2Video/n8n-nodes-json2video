@@ -32,6 +32,21 @@ the launch.
   subtitles, hook, brand, save as template / template name, stop after step,
   webhook URL, client request ID and client data. Fields a motion reel does not
   accept are hidden for it and never sent.
+- **Emojis, hook colors, subtitle settings, dry run** (reel fields added after
+  the first build, when `/v2/reels` gained them):
+  - **Emojis** (none, some, all; photo reels) — animated emojis over the
+    scenes. The field's description carries the licence credit ("Animated emoji:
+    Noto Emoji Animation by Google, CC BY 4.0"): whoever publishes the video
+    must give it. Sent whenever the option is added, even as "none".
+  - **Hook Color** and **Hook Background** (photo reels) — the letters and the
+    box of the opening title.
+  - **Subtitle Settings** (both reel types) — a collection of what the
+    subtitles look like: font (dropdown from `GET /v2/reels/options`), weight,
+    size, all caps, max words per line, position, word, line, box, outline and
+    shadow colors, outline width, shadow offset and blur. Sent as the API's
+    `subtitle_settings` object with only the settings that were added.
+  - **Dry Run** (Create only) — `dry_run`: returns the estimate (credits,
+    seconds) without making a reel. Never sent by Create and Wait.
 - **Dropdowns from the API** — format, language, style, pictures, music and
   subtitles load from `GET /v2/reels/options` and reload when the reel type
   changes, so a new style or track needs no node update. The voice is a

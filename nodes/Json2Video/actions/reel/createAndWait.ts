@@ -18,6 +18,8 @@ export async function execute(
 	itemIndex: number,
 ): Promise<INodeExecutionData[]> {
 	const body = buildReelBody.call(this, itemIndex);
+	// Dry Run is an option of Create only: there is no reel to wait for.
+	delete body.dry_run;
 	const simplify = this.getNodeParameter('simplify', itemIndex, true) as boolean;
 
 	const started = await json2VideoApiRequest.call(this, 'POST', '/reels', { body, itemIndex });

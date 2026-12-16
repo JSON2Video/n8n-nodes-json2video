@@ -963,7 +963,7 @@ layers, before `/v2/reels` opened to every account.
 
 ### Automated checks
 
-`test/reel.test.ts` (52 tests) covers the pure helpers and drives the four
+`test/reel.test.ts` (59 tests since 2026-12-16) covers the pure helpers and drives the four
 operations through a fake `IExecuteFunctions`:
 
 - the request body: idea vs script, one scene per line, `until` omitted for
@@ -984,7 +984,7 @@ operations through a fake `IExecuteFunctions`:
 
 `test/descriptions.test.ts` also checks that no reel string says "AI" or
 claims generated images or video, and `test/examples.test.ts` checks the new
-example workflow 05 against the node. Totals: **297 tests pass**, `n8n-node lint`
+example workflow 05 against the node. Totals: **304 tests pass**, `n8n-node lint`
 clean, `tsc --noEmit` clean.
 
 ### Live checks — DONE 2026-12-12
@@ -1028,6 +1028,29 @@ used only for this test: the node sent `webhook` in the body, and the receiver
 got `{ "success": true, "reel": { … } }` with `status: "waiting"`,
 `stage: "script"` and the item's Client Data (`via: n8n-node`) once the
 script was ready. Reel `r_ew8yjq8p5y2j`, 0 credits.
+
+### New reel fields — 2026-12-16
+
+`/v2/reels` gained `emojis`, `hook_color`, `hook_background` and
+`subtitle_settings` after the checks above, and `dry_run` was never exposed. The
+node now sends them (Options: Emojis, Hook Color, Hook Background, Dry Run;
+the new **Subtitle Settings** collection). Same harness as 2026-12-12 (compiled
+handlers in `dist/`, real HTTP, development API, internal account). Which fields
+a reel type refuses comes from `api/endpoints/reels/validate.mjs`: `emojis`,
+`hook_color` and `hook_background` are photo only (like `hook`);
+`subtitle_settings` is accepted by both types.
+
+| Check | Result |
+|---|---|
+| Font dropdown (`getReelFonts`), photo and motion | PASS — 17 fonts, each with its weights |
+| Create, Dry Run, photo, every new field | PASS — body as expected, answer `{ dry_run: true, credits: 100, estimated_seconds: 30 }` returned as it is, 0 credits |
+| Create, Dry Run, motion with leftover `emojis`, `hookColor`, `pictures` | The body had `subtitles` and `subtitle_settings` only (photo-only fields dropped); the API refused it with `paid_only` (the account is on a free plan), the message shown verbatim. Motion with `subtitle_settings` accepted by the validator: **not run to the end** |
+| Font size 500 | PASS — `"font-size" is a number from 36 to 160.` (`invalid_request`) |
+| Create and Wait, photo, script of 4 scenes, stock photos, Emojis = All, Hook Color `#FFFFFF`, Hook Background `#E11D48`, Subtitles = classic, Subtitle Settings (Montserrat 900, size 96, all caps, 2 words, word color `#39E75F`, outline 10, position center) | PASS — `r_zfuepnhzvvg1` done, 10.2 s, 100 credits. The reel's `settings` echo every value. Frames of the video show the white-on-crimson hook, the green all-caps Montserrat words at the center, and animated emojis over scenes 3 and 4 (the video has the free plan's watermark) |
+
+Cost: 100 credits. Not verified: the editor form with the new options (the
+fields render from the same description objects as the rest; `n8n-node lint`
+and the description tests pass), and `subtitle_settings` on a motion reel.
 
 ### Not verified yet
 

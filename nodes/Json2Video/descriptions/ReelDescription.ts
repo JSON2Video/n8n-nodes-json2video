@@ -253,6 +253,42 @@ const createFields: INodeProperties[] = [
 					'Your own unique ID for this reel, up to 64 characters. The same ID within 24 hours returns the same reel and never charges twice. When empty, the node sends one made from the execution, the item and the request, so Retry On Fail never pays twice.',
 			},
 			{
+				displayName: 'Dry Run',
+				name: 'dryRun',
+				type: 'boolean',
+				default: false,
+				displayOptions: {
+					show: {
+						'/operation': ['create'],
+					},
+				},
+				description:
+					'Whether to only check the request and return the estimate (credits and seconds) without making a reel. Free. The result has no reel ID.',
+			},
+			{
+				displayName: 'Emojis',
+				name: 'emojis',
+				type: 'options',
+				options: [
+					{ name: 'None', value: 'none', description: 'No emojis' },
+					{
+						name: 'Some',
+						value: 'some',
+						description:
+							'An animated emoji over the scenes whose line has one clear idea (about a third to half of them)',
+					},
+					{ name: 'All', value: 'all', description: 'An animated emoji over every scene' },
+				],
+				default: 'none',
+				displayOptions: {
+					show: {
+						'/type': ['photo'],
+					},
+				},
+				description:
+					'Animated emojis over the scenes. Photo reels only. Animated emoji: Noto Emoji Animation by Google, CC BY 4.0. Whoever publishes the video must give this credit.',
+			},
+			{
 				displayName: 'Format Name or ID',
 				name: 'format',
 				type: 'options',
@@ -280,6 +316,32 @@ const createFields: INodeProperties[] = [
 				},
 				description:
 					'A big opening title shown in the first 2 seconds, up to 150 characters. Empty: the first line of the script. "none": no opening title. Photo reels only.',
+			},
+			{
+				displayName: 'Hook Background',
+				name: 'hookBackground',
+				type: 'color',
+				default: '#FFE14D',
+				displayOptions: {
+					show: {
+						'/type': ['photo'],
+					},
+				},
+				description:
+					'Color of the box behind the opening title (Hook). Default yellow, #FFE14D. Photo reels only.',
+			},
+			{
+				displayName: 'Hook Color',
+				name: 'hookColor',
+				type: 'color',
+				default: '#111111',
+				displayOptions: {
+					show: {
+						'/type': ['photo'],
+					},
+				},
+				description:
+					'Color of the letters of the opening title (Hook). Default near-black, #111111. Photo reels only.',
 			},
 			{
 				displayName: 'Language Name or ID',
@@ -484,6 +546,143 @@ const createFields: INodeProperties[] = [
 	},
 ];
 
+/** How the subtitles look (`subtitle_settings`): only what is added is sent. */
+const subtitleSettingsCollection: INodeProperties = {
+	displayName: 'Subtitle Settings',
+	name: 'subtitleSettings',
+	type: 'collection',
+	placeholder: 'Add Setting',
+	default: {},
+	displayOptions: {
+		show: {
+			resource: ['reel'],
+			operation: CREATE_OPERATIONS,
+		},
+	},
+	description:
+		'How the subtitles look. Add only what you want to change: the rest keeps the usual look of the reel. Needs subtitles on (a motion reel has none by default: set Subtitles in Options).',
+	options: [
+		{
+			displayName: 'All Caps',
+			name: 'allCaps',
+			type: 'boolean',
+			default: true,
+			description: 'Whether to write the subtitles in capital letters',
+		},
+		{
+			displayName: 'Box Color',
+			name: 'boxColor',
+			type: 'color',
+			default: '#000000',
+			description: 'Color of the box of the boxed-line and boxed-word subtitle styles',
+		},
+		{
+			displayName: 'Font Name or ID',
+			name: 'fontFamily',
+			type: 'options',
+			typeOptions: {
+				loadOptionsMethod: 'getReelFonts',
+				// A dependency path is read from the node's root parameters.
+				loadOptionsDependsOn: ['type'],
+			},
+			default: '',
+			description:
+				'The font of the subtitles. A language the font has no letters for keeps the usual font. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+		},
+		{
+			displayName: 'Font Size',
+			name: 'fontSize',
+			type: 'number',
+			typeOptions: { minValue: 36, maxValue: 160 },
+			default: 70,
+			description: 'Height of a line of subtitles, from 36 to 160',
+		},
+		{
+			displayName: 'Font Weight',
+			name: 'fontWeight',
+			type: 'number',
+			typeOptions: { minValue: 100, maxValue: 900 },
+			default: 700,
+			description:
+				'Boldness, from 100 to 900. The nearest weight the chosen font has is used. Needs a font',
+		},
+		{
+			displayName: 'Line Color',
+			name: 'lineColor',
+			type: 'color',
+			default: '#FFFFFF',
+			description: 'Color of the other words of the line, not the one being said',
+		},
+		{
+			displayName: 'Max Words Per Line',
+			name: 'maxWordsPerLine',
+			type: 'number',
+			typeOptions: { minValue: 1, maxValue: 8 },
+			default: 3,
+			description: 'The most words shown at once, from 1 to 8',
+		},
+		{
+			displayName: 'Outline Color',
+			name: 'outlineColor',
+			type: 'color',
+			default: '#000000',
+			description: 'Color of the outline of the letters',
+		},
+		{
+			displayName: 'Outline Width',
+			name: 'outlineWidth',
+			type: 'number',
+			typeOptions: { minValue: 0, maxValue: 20 },
+			default: 6,
+			description: 'Width of the outline, from 0 (none) to 20',
+		},
+		{
+			displayName: 'Position',
+			name: 'position',
+			type: 'options',
+			options: [
+				{ name: 'Bottom', value: 'bottom-center' },
+				{ name: 'Center', value: 'center-center' },
+				{ name: 'Lower Middle', value: 'mid-bottom-center' },
+				{ name: 'Top', value: 'top-center' },
+				{ name: 'Upper Middle', value: 'mid-top-center' },
+			],
+			default: 'mid-bottom-center',
+			description: 'Where the subtitles sit on the screen',
+		},
+		{
+			displayName: 'Shadow Blur',
+			name: 'shadowBlur',
+			type: 'number',
+			typeOptions: { minValue: 0, maxValue: 60 },
+			default: 8,
+			description: 'How soft the shadow is, from 0 to 60',
+		},
+		{
+			displayName: 'Shadow Color',
+			name: 'shadowColor',
+			type: 'color',
+			default: '#000000',
+			description: 'Color of the shadow of the letters',
+		},
+		{
+			displayName: 'Shadow Offset',
+			name: 'shadowOffset',
+			type: 'number',
+			typeOptions: { minValue: 0, maxValue: 20 },
+			default: 3,
+			description: 'How far the shadow is from the letters, from 0 to 20',
+		},
+		{
+			displayName: 'Word Color',
+			name: 'wordColor',
+			type: 'color',
+			default: '#FFE14D',
+			description: 'Color of the word being said',
+		},
+	],
+};
+
 const reelIdField: INodeProperties = {
 	displayName: 'Reel ID',
 	name: 'reelId',
@@ -618,6 +817,7 @@ const waitOptionsCollection: INodeProperties = {
 
 export const reelFields: INodeProperties[] = [
 	...createFields,
+	subtitleSettingsCollection,
 	reelIdField,
 	...continueFields,
 	simplifyField,
